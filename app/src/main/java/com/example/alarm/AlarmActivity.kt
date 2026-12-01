@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -63,12 +64,18 @@ import com.example.data.AppDatabase
 import com.example.data.PreferencesManager
 import com.example.data.model.IntakeLog
 import com.example.ui.theme.MyApplicationTheme
+import com.example.widget.MedicationWidgetProvider
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 class AlarmActivity : ComponentActivity() {
+
+    companion object {
+        @Volatile
+        var lastSnoozeFinishTimeMs: Long = 0L
+    }
 
     private var hasConfirmedTaken = false
     private var hasHandledAction = false
@@ -306,8 +313,12 @@ class AlarmActivity : ComponentActivity() {
                         )
                     }
                 } catch (_: Exception) {
+                } finally {
+                    MedicationWidgetProvider.updateAllWidgets(this@AlarmActivity)
                 }
             }.start()
+        } else {
+            MedicationWidgetProvider.updateAllWidgets(this)
         }
 
         val mainIntent = Intent(this, MainActivity::class.java).apply {
@@ -322,7 +333,11 @@ class AlarmActivity : ComponentActivity() {
         hasHandledAction = true
 
         AlarmPlaybackService.stopAlarm(this)
-        prefs.clearPendingDueAlarm()
+        if (isTest) {
+            prefs.clearPendingDueAlarm()
+        } else {
+            lastSnoozeFinishTimeMs = SystemClock.elapsedRealtime()
+        }
 
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(if (medicationId > 0L) medicationId.toInt() else 888888)
@@ -351,6 +366,7 @@ class AlarmActivity : ComponentActivity() {
             )
         }
 
+        MedicationWidgetProvider.updateAllWidgets(this)
         finish()
     }
 
@@ -361,10 +377,10 @@ class AlarmActivity : ComponentActivity() {
 
         AlarmPlaybackService.stopAlarm(this)
         if (isTest) {
+            prefs.clearPendingDueAlarm()
             finish()
             return
         }
-        prefs.clearPendingDueAlarm()
         if (!hasConfirmedTaken && prefs.repeatUntilTaken && medicationId > 0 && medicationId != 999999L && primaryMedicationName != "İlaç Hatırlatma") {
             alarmScheduler.scheduleSnooze(
                 medicationId = medicationId,
@@ -377,6 +393,7 @@ class AlarmActivity : ComponentActivity() {
                 delayMinutes = prefs.snoozeMinutes
             )
         }
+        MedicationWidgetProvider.updateAllWidgets(this)
         finish()
     }
 

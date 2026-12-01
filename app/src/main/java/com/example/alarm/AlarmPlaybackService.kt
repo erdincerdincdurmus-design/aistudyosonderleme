@@ -27,6 +27,7 @@ import com.example.audio.VoiceManager
 import com.example.data.AlarmEventLogger
 import com.example.data.AppDatabase
 import com.example.data.PreferencesManager
+import com.example.widget.MedicationWidgetProvider
 import java.util.Calendar
 
 class AlarmPlaybackService : Service() {
@@ -444,7 +445,9 @@ class AlarmPlaybackService : Service() {
         val audioPath = currentAudioPath
 
         stopAudioVibrationAndTimers()
-        prefs.clearPendingDueAlarm()
+        if (isTest) {
+            prefs.clearPendingDueAlarm()
+        }
 
         if (!isTest && prefs.repeatUntilTaken && medId > 0L && medId != 999999L && medName != "İlaç Hatırlatma") {
             AlarmScheduler(this).scheduleSnooze(
@@ -467,6 +470,7 @@ class AlarmPlaybackService : Service() {
             )
         }
 
+        MedicationWidgetProvider.updateAllWidgets(this)
         sendBroadcast(Intent(ACTION_ALARM_DISMISSED).apply { setPackage(packageName) })
         stopAllAndShutdown()
     }

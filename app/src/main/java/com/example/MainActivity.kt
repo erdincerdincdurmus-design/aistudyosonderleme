@@ -81,6 +81,9 @@ class MainActivity : ComponentActivity() {
         // Guarantees that whenever entering or re-entering the app, it always shows the TODAY page!
         viewModel.resetToTodayScreen()
 
+        // Refresh 2x2 home screen widget state
+        com.example.widget.MedicationWidgetProvider.updateAllWidgets(this)
+
         // If there was a pending due alarm that was missed, display the full-screen alarm immediately
         viewModel.checkAndShowPendingAlarm(this)
     }

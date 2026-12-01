@@ -3,8 +3,10 @@ package com.example.ui
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.alarm.AlarmActivity
 import com.example.alarm.AlarmPermissionHelper
 import com.example.alarm.AlarmPermissionStatus
 import com.example.alarm.AlarmScheduler
@@ -283,6 +285,15 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun checkAndShowPendingAlarm(context: Context) {
+        val lastSnooze = AlarmActivity.lastSnoozeFinishTimeMs
+        if (lastSnooze > 0L) {
+            val elapsed = SystemClock.elapsedRealtime() - lastSnooze
+            AlarmActivity.lastSnoozeFinishTimeMs = 0L
+            if (elapsed in 0L..2000L) {
+                return
+            }
+        }
+
         if (!prefs.isPendingDueAlarm) return
 
         val pendingId = prefs.pendingDueMedicationId
@@ -291,6 +302,12 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
         if (pendingId <= 0L || pendingId == 999999L || pendingName == "İlaç Hatırlatma" || pendingName.isBlank()) {
             prefs.clearPendingDueAlarm()
             scheduler.cancelPhantom999999()
+            return
+        }
+
+        val todayStr = MedicationRepository.getTodayDateString()
+        if (prefs.pendingDueDate.isNotBlank() && prefs.pendingDueDate != todayStr) {
+            prefs.clearPendingDueAlarm()
             return
         }
 
@@ -303,14 +320,13 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
                 return@launch
             }
 
-            val todayStr = MedicationRepository.getTodayDateString()
             val isTaken = repository.isDoseTaken(
                 pendingId,
                 prefs.pendingDueScheduledTime,
                 todayStr
             )
             if (!isTaken) {
-                val intent = Intent(context, com.example.alarm.AlarmActivity::class.java).apply {
+                val intent = Intent(context, AlarmActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     putExtra(AlarmScheduler.EXTRA_MEDICATION_ID, med.id)
                     putExtra(AlarmScheduler.EXTRA_MEDICATION_NAME, med.name)
@@ -320,7 +336,7 @@ class MedicationViewModel(application: Application) : AndroidViewModel(applicati
                     putExtra(AlarmScheduler.EXTRA_COLOR_HEX, med.colorHex)
                     putExtra(AlarmScheduler.EXTRA_AUDIO_PATH, med.customAudioPath)
                     putExtra(AlarmScheduler.EXTRA_IS_SNOOZE, true)
-                    putExtra(AlarmScheduler.EXTRA_FROM_PENDING_CHECK, true)
+                    putExtra(AlarmScheduler.EXTRA_FROM_PENDING_CHECK, false)
                 }
                 context.startActivity(intent)
             } else {

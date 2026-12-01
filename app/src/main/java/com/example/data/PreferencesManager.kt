@@ -71,7 +71,13 @@ class PreferencesManager(context: Context) {
         get() = prefs.getString("key_pending_audio_path", null)
         set(value) = prefs.edit().putString("key_pending_audio_path", value).apply()
 
+    var pendingDueDate: String
+        get() = prefs.getString("key_pending_sched_date", "") ?: ""
+        set(value) = prefs.edit().putString("key_pending_sched_date", value).apply()
+
     fun setPendingDueAlarm(id: Long, name: String, time: String, colorHex: Long, audioPath: String?) {
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+            .format(java.util.Date())
         prefs.edit()
             .putBoolean("key_is_pending_due_alarm", true)
             .putLong("key_pending_med_id", id)
@@ -79,6 +85,7 @@ class PreferencesManager(context: Context) {
             .putString("key_pending_sched_time", time)
             .putLong("key_pending_color_hex", colorHex)
             .putString("key_pending_audio_path", audioPath)
+            .putString("key_pending_sched_date", todayStr)
             .apply()
     }
 
@@ -88,6 +95,7 @@ class PreferencesManager(context: Context) {
             .putLong("key_pending_med_id", -1L)
             .putString("key_pending_med_name", "")
             .putString("key_pending_sched_time", "")
+            .putString("key_pending_sched_date", "")
             .apply()
     }
 }

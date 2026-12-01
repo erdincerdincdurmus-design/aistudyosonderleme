@@ -9,6 +9,7 @@ object AlarmEventLogger {
     const val TYPE_TRIGGERED = "TETİKLENDİ"
     const val TYPE_NEXT_SCHEDULED = "SONRAKİ_KURULDU"
     const val TYPE_NOTIFICATION_SHOWN = "BİLDİRİM_GÖSTERİLDİ"
+    const val TYPE_TAKEN = "ALINDI"
     const val TYPE_RESCHEDULED = "YENİDEN_KURULDU"
     const val TYPE_SKIPPED = "ATLANDI"
     const val TYPE_CANCELLED = "İPTAL"

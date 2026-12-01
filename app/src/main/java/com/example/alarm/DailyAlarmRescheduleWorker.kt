@@ -17,6 +17,7 @@ class DailyAlarmRescheduleWorker(
         return try {
             AlarmScheduler(applicationContext)
                 .rescheduleAllActiveMedications("Günlük WorkManager Yenilemesi")
+            com.example.widget.MedicationWidgetProvider.updateAllWidgets(applicationContext)
             Result.success()
         } catch (_: Throwable) {
             Result.retry()

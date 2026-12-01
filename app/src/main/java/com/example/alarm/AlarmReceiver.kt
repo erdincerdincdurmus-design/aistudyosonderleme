@@ -24,6 +24,7 @@ import com.example.data.PreferencesManager
 import com.example.data.model.IntakeLog
 import com.example.data.model.Medication
 import com.example.data.repository.MedicationRepository
+import com.example.widget.MedicationWidgetProvider
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -485,6 +486,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 colorHex = resolvedColor,
                 audioPath = resolvedAudio
             )
+            MedicationWidgetProvider.updateAllWidgets(context)
 
             startAlarmServiceOrFallback(
                 context = context,
@@ -582,6 +584,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
             } catch (_: Throwable) {
             } finally {
+                MedicationWidgetProvider.updateAllWidgets(context)
                 pendingResult.finish()
             }
         }.start()
@@ -600,7 +603,9 @@ class AlarmReceiver : BroadcastReceiver() {
         val isTest = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_TEST, false)
 
         val prefs = PreferencesManager(context)
-        prefs.clearPendingDueAlarm()
+        if (isTest) {
+            prefs.clearPendingDueAlarm()
+        }
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         nm?.cancel(if (medicationId > 0L) medicationId.toInt() else 888888)
@@ -625,6 +630,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 delayMinutes = prefs.snoozeMinutes
             )
         }
+        MedicationWidgetProvider.updateAllWidgets(context)
     }
 
     /**
@@ -633,8 +639,11 @@ class AlarmReceiver : BroadcastReceiver() {
      */
     private fun handleSilenceAction(context: Context, intent: Intent, cancelNotification: Boolean) {
         val medicationId = intent.getLongExtra(AlarmScheduler.EXTRA_MEDICATION_ID, -1L)
+        val isTest = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_TEST, false)
         val prefs = PreferencesManager(context)
-        prefs.clearPendingDueAlarm()
+        if (isTest) {
+            prefs.clearPendingDueAlarm()
+        }
 
         if (cancelNotification) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -648,6 +657,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 setPackage(context.packageName)
             }
         )
+        MedicationWidgetProvider.updateAllWidgets(context)
     }
 
     private fun startAlarmServiceOrFallback(

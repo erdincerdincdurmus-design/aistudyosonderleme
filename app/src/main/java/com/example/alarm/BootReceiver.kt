@@ -21,6 +21,7 @@ class BootReceiver : BroadcastReceiver() {
                     AlarmScheduler(context).rescheduleAllActiveMedications(
                         "Telefon Açılışı / Güncelleme (${intent.action})"
                     )
+                    com.example.widget.MedicationWidgetProvider.updateAllWidgets(context)
                 } finally {
                     pendingResult.finish()
                 }

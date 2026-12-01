@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.example.alarm.AlarmScheduler
 import com.example.data.PreferencesManager
+import com.example.widget.MedicationWidgetProvider
 import com.example.data.dao.AlarmEventLogDao
 import com.example.data.dao.IntakeLogDao
 import com.example.data.dao.MedicationDao
@@ -52,6 +53,7 @@ class MedicationRepository(
 
         // Update exact alarm schedule
         alarmScheduler.scheduleMedication(savedMed)
+        MedicationWidgetProvider.updateAllWidgets(context)
         return id
     }
 
@@ -72,6 +74,7 @@ class MedicationRepository(
         // Cancel any active system notification
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(medication.id.toInt())
+        MedicationWidgetProvider.updateAllWidgets(context)
     }
 
     suspend fun toggleMedicationActive(medication: Medication) {
@@ -85,6 +88,7 @@ class MedicationRepository(
                 com.example.alarm.AlarmPlaybackService.stopAlarm(context)
             }
         }
+        MedicationWidgetProvider.updateAllWidgets(context)
     }
 
     suspend fun markDoseTaken(
@@ -100,6 +104,9 @@ class MedicationRepository(
         if (com.example.alarm.AlarmPlaybackService.activeMedicationId == medicationId) {
             com.example.alarm.AlarmPlaybackService.stopAlarm(context)
         }
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        nm?.cancel(medicationId.toInt())
+        nm?.cancel(888888)
 
         val log = IntakeLog(
             medicationId = medicationId,
@@ -109,12 +116,15 @@ class MedicationRepository(
             takenTimestamp = System.currentTimeMillis(),
             isTaken = true
         )
-        return intakeLogDao.insertLog(log)
+        val result = intakeLogDao.insertLog(log)
+        MedicationWidgetProvider.updateAllWidgets(context)
+        return result
     }
 
     suspend fun unmarkDoseTaken(medicationId: Long, scheduledTime: String) {
         val todayStr = getTodayDateString()
         intakeLogDao.deleteLog(medicationId, scheduledTime, todayStr)
+        MedicationWidgetProvider.updateAllWidgets(context)
     }
 
     suspend fun isDoseTaken(medicationId: Long, scheduledTime: String, dateString: String): Boolean {
