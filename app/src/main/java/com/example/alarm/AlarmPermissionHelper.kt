@@ -20,14 +20,16 @@ data class AlarmPermissionStatus(
     val channelImportance: Int = NotificationManager.IMPORTANCE_HIGH,
     val canScheduleExactAlarms: Boolean = true,
     val canUseFullScreenIntent: Boolean = true,
-    val isIgnoringBatteryOptimizations: Boolean = true
+    val isIgnoringBatteryOptimizations: Boolean = true,
+    val canDrawOverlays: Boolean = true
 ) {
     val allGranted: Boolean
         get() = hasNotificationPermission &&
             isChannelEnabled &&
             canScheduleExactAlarms &&
             canUseFullScreenIntent &&
-            isIgnoringBatteryOptimizations
+            isIgnoringBatteryOptimizations &&
+            canDrawOverlays
 
     val missingCount: Int
         get() = listOf(
@@ -35,7 +37,8 @@ data class AlarmPermissionStatus(
             isChannelEnabled,
             canScheduleExactAlarms,
             canUseFullScreenIntent,
-            isIgnoringBatteryOptimizations
+            isIgnoringBatteryOptimizations,
+            canDrawOverlays
         ).count { !it }
 }
 
@@ -97,13 +100,24 @@ object AlarmPermissionHelper {
             true
         }
 
+        val canDrawOverlays = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                Settings.canDrawOverlays(context)
+            } catch (_: Throwable) {
+                true
+            }
+        } else {
+            true
+        }
+
         return AlarmPermissionStatus(
             hasNotificationPermission = hasNotificationPermission,
             isChannelEnabled = channelEnabled,
             channelImportance = channelImportance,
             canScheduleExactAlarms = canExact,
             canUseFullScreenIntent = canFullScreen,
-            isIgnoringBatteryOptimizations = ignoringBattery
+            isIgnoringBatteryOptimizations = ignoringBattery,
+            canDrawOverlays = canDrawOverlays
         )
     }
 
@@ -170,6 +184,18 @@ object AlarmPermissionHelper {
         }
     }
 
+    fun openOverlaySettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${context.packageName}")
+            )
+            startSafely(context, intent, appDetailsIntent(context))
+        } else {
+            startSafely(context, appDetailsIntent(context))
+        }
+    }
+
     fun openNextMissingSetting(
         context: Context,
         status: AlarmPermissionStatus,
@@ -193,6 +219,7 @@ object AlarmPermissionHelper {
             !status.canScheduleExactAlarms -> openExactAlarmSettings(context)
             !status.canUseFullScreenIntent -> openFullScreenIntentSettings(context)
             !status.isIgnoringBatteryOptimizations -> openBatteryOptimizationSettings(context)
+            !status.canDrawOverlays -> openOverlaySettings(context)
         }
     }
 

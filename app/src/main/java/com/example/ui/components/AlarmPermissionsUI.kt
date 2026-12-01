@@ -129,6 +129,15 @@ fun AlarmPermissionsDialog(
                     onFixClick = { AlarmPermissionHelper.openBatteryOptimizationSettings(context) }
                 )
 
+                if (!status.canDrawOverlays) {
+                    PermissionCheckRow(
+                        title = "Diğer Uygulamaların Üzerinde Göster",
+                        subtitle = "Ekran açıkken alarm ekranını doğrudan açmak için gerekli",
+                        isGranted = false,
+                        onFixClick = { AlarmPermissionHelper.openOverlaySettings(context) }
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Button(
@@ -316,6 +325,14 @@ fun AlarmPermissionsSummaryCard(
                 isGranted = status.isIgnoringBatteryOptimizations,
                 onFixClick = { AlarmPermissionHelper.openBatteryOptimizationSettings(context) }
             )
+            if (!status.canDrawOverlays) {
+                PermissionCheckRow(
+                    title = "Diğer Uygulamaların Üzerinde Göster",
+                    subtitle = "Kapalı (Ekran açıkken tam ekran alarm için önerilir)",
+                    isGranted = false,
+                    onFixClick = { AlarmPermissionHelper.openOverlaySettings(context) }
+                )
+            }
         }
     }
 }

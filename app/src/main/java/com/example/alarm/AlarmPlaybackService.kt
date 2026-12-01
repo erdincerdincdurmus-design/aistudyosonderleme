@@ -18,6 +18,7 @@ import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -197,6 +198,21 @@ class AlarmPlaybackService : Service() {
                 loadMatchingMedicationNames(rawName, scheduledTime)
             }
 
+            val canDrawOverlays = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    Settings.canDrawOverlays(this)
+                } catch (_: Throwable) {
+                    false
+                }
+            } else {
+                true
+            }
+            val isInteractive = try {
+                (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: false
+            } catch (_: Throwable) {
+                false
+            }
+
             try {
                 val activityIntent = AlarmReceiver.createAlarmActivityIntent(
                     context = this,
@@ -211,7 +227,23 @@ class AlarmPlaybackService : Service() {
                     isTest = isTest
                 )
                 startActivity(activityIntent)
-            } catch (_: Throwable) {
+                AlarmEventLogger.log(
+                    context = this,
+                    eventType = AlarmEventLogger.TYPE_NOTIFICATION_SHOWN,
+                    medicationId = medId,
+                    medicationName = rawName,
+                    scheduledTime = scheduledTime,
+                    details = "AlarmActivity startActivity başarılı (canDrawOverlays=$canDrawOverlays, isInteractive=$isInteractive)."
+                )
+            } catch (t: Throwable) {
+                AlarmEventLogger.log(
+                    context = this,
+                    eventType = AlarmEventLogger.TYPE_ERROR,
+                    medicationId = medId,
+                    medicationName = rawName,
+                    scheduledTime = scheduledTime,
+                    details = "AlarmActivity startActivity hatası: ${t.localizedMessage ?: t::class.java.simpleName} (canDrawOverlays=$canDrawOverlays, isInteractive=$isInteractive)."
+                )
             }
 
             startControlledPlayback(playbackGeneration)
